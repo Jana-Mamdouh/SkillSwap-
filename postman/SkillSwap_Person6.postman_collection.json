@@ -1,0 +1,342 @@
+{
+  "info": {
+    "name": "SkillSwap - Person 6",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Local dev bypass only. Set fresh completed bookingId and recipientId; run in order. For five-star points test sync as recipient before editing/deleting."
+  },
+  "variable": [
+    {
+      "key": "reviewsUrl",
+      "value": "http://localhost:3009"
+    },
+    {
+      "key": "reputationUrl",
+      "value": "http://localhost:3010"
+    },
+    {
+      "key": "actorId",
+      "value": "alice"
+    },
+    {
+      "key": "recipientId",
+      "value": "local-demo-user"
+    },
+    {
+      "key": "bookingId",
+      "value": ""
+    },
+    {
+      "key": "reviewId",
+      "value": ""
+    },
+    {
+      "key": "lastPoints",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Create review (fresh completed booking)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{actorId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{reviewsUrl}}/reviews",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookingId\": \"{{bookingId}}\", \"rating\": 5, \"comment\": \"Excellent Python session.\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if(pm.response.code===201){const b=pm.response.json();pm.collectionVariables.set(\"reviewId\",(b.data||b)._id);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Duplicate review",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{actorId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{reviewsUrl}}/reviews",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookingId\": \"{{bookingId}}\", \"rating\": 5, \"comment\": \"Excellent Python session.\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Invalid rating",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{actorId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{reviewsUrl}}/reviews",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"bookingId\": \"{{bookingId}}\", \"rating\": 6, \"comment\": \"Excellent Python session.\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My reviews",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{actorId}}"
+          }
+        ],
+        "url": "{{reviewsUrl}}/reviews/mine"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "User reviews",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{reviewsUrl}}/reviews/user/{{recipientId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Average rating",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{reviewsUrl}}/reviews/user/{{recipientId}}/summary"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Edit review",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{actorId}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": "{{reviewsUrl}}/reviews/{{reviewId}}",
+        "body": {
+          "mode": "raw",
+          "raw": "{\"rating\": 4, \"comment\": \"Good Python session.\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Delete review",
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{actorId}}"
+          }
+        ],
+        "url": "{{reviewsUrl}}/reviews/{{reviewId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sync own points",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{actorId}}"
+          }
+        ],
+        "url": "{{reputationUrl}}/reputation/sync"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "if(pm.response.code===201){const b=pm.response.json();pm.collectionVariables.set(\"lastPoints\",(b.data||b).points);}"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Repeat sync unchanged",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "x-user-id",
+            "value": "{{actorId}}"
+          }
+        ],
+        "url": "{{reputationUrl}}/reputation/sync"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Points unchanged\",()=>{const b=pm.response.json();pm.expect((b.data||b).points).to.eql(Number(pm.collectionVariables.get(\"lastPoints\")));});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reputation profile",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{reputationUrl}}/reputation/user/{{actorId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leaderboard",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{reputationUrl}}/reputation/leaderboard"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

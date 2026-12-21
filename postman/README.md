@@ -1,0 +1,1 @@
+Existing Postman collections and request examples are retained from the team’s original source. The nine legacy screenshots have been excluded from this release; the newly captured local evidence is in ../evidence/screenshots/.

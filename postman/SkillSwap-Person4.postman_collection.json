@@ -1,0 +1,1474 @@
+{
+  "info": {
+    "name": "SkillSwap — Person 4 (Conversations, Messages, Gateway)",
+    "description": "Run the whole collection in order (Runner). Local mode: services with DEV_BYPASS_AUTH=true, the user is sent in the x-user-id header. Real mode: replace x-user-id with Authorization: Bearer <jwt>. The live-chat WebSocket is tested separately (see requests-person4.md).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. Setup (Person 1 + Person 2 services)",
+      "description": "Creates 2 skills, an exchange request from alice to bob, and accepts it — a conversation can only start after acceptance.",
+      "item": [
+        {
+          "name": "Create skill — bob offers Guitar",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// new users on every run, so old data never interferes",
+                  "const run = Date.now().toString().slice(-8);",
+                  "pm.collectionVariables.set('run', run);",
+                  "['alice','bob','carol','dave'].forEach(u => pm.collectionVariables.set(u, `${u}-${run}`));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('bobSkillId', d._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseSkills}}/skills",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Guitar {{run}}\",\n  \"description\": \"Guitar lessons\",\n  \"categoryId\": \"aaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"level\": \"Advanced\",\n  \"type\": \"offered\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Create skill — alice offers Spanish",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('aliceSkillId', d._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseSkills}}/skills",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Spanish {{run}}\",\n  \"description\": \"Spanish lessons\",\n  \"categoryId\": \"aaaaaaaaaaaaaaaaaaaaaaaa\",\n  \"level\": \"Advanced\",\n  \"type\": \"offered\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Send exchange request (alice → bob)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('requestId', d._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseRequests}}/requests",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"requestedSkillId\": \"{{bobSkillId}}\",\n  \"offeredSkillId\": \"{{aliceSkillId}}\",\n  \"message\": \"Guitar for Spanish?\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Start conversation BEFORE accept → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));",
+                  "pm.test('error shape', () => pm.expect(pm.response.json()).to.include({ success: false, statusCode: 400 }));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exchangeRequestId\": \"{{requestId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Accept request (bob)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('accepted', () => pm.expect(pm.response.json().data.status).to.eql('accepted'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseRequests}}/requests/{{requestId}}/accept"
+          }
+        }
+      ]
+    },
+    {
+      "name": "1. Conversations Service",
+      "item": [
+        {
+          "name": "Outsider starts the chat → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{carol}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exchangeRequestId\": \"{{requestId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Start conversation (alice) → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('convId', d._id);",
+                  "pm.test('direct chat with bob', () => { pm.expect(d.type).to.eql('direct'); pm.expect(d.participants).to.include(pm.collectionVariables.get('bob')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exchangeRequestId\": \"{{requestId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Start again (bob) → 200, same chat",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('same id', () => pm.expect(pm.response.json().data._id).to.eql(pm.collectionVariables.get('convId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exchangeRequestId\": \"{{requestId}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "My conversations (alice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('contains the chat', () => pm.expect(pm.response.json().data.map(c => c._id)).to.include(pm.collectionVariables.get('convId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations"
+          }
+        },
+        {
+          "name": "Search my conversations (?q=bob)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations?q=bob"
+          }
+        },
+        {
+          "name": "Conversation details (alice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{convId}}"
+          }
+        },
+        {
+          "name": "Conversation details as outsider → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{carol}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{convId}}"
+          }
+        },
+        {
+          "name": "Chat of an exchange request",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('found', () => pm.expect(pm.response.json().data._id).to.eql(pm.collectionVariables.get('convId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/by-request/{{requestId}}"
+          }
+        },
+        {
+          "name": "Add participant to a direct chat → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{convId}}/participants",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{carol}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Invalid body → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exchangeRequestId\": \"not-an-id\"\n}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Messages Service",
+      "item": [
+        {
+          "name": "Send message (alice) → 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('messageId', d._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conversationId\": \"{{convId}}\",\n  \"content\": \"Hola Bob! When can we start?\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Unread count (bob) = 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('1 unread in the chat', () => pm.expect(pm.response.json().data.byConversation[pm.collectionVariables.get('convId')]).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages/unread-count"
+          }
+        },
+        {
+          "name": "Message history",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('1 message', () => pm.expect(pm.response.json().data.messages.length).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages/conversation/{{convId}}?limit=50"
+          }
+        },
+        {
+          "name": "Mark conversation as read (bob)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('1 updated', () => pm.expect(pm.response.json().data.updated).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages/conversation/{{convId}}/read"
+          }
+        },
+        {
+          "name": "Unread count (bob) back to 0",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('none unread in the chat', () => pm.expect(pm.response.json().data.byConversation[pm.collectionVariables.get('convId')]).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages/unread-count"
+          }
+        },
+        {
+          "name": "Mark one message as read",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages/{{messageId}}/read"
+          }
+        },
+        {
+          "name": "Empty message → 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 400', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conversationId\": \"{{convId}}\",\n  \"content\": \"   \"\n}"
+            }
+          }
+        },
+        {
+          "name": "Outsider writes → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{carol}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conversationId\": \"{{convId}}\",\n  \"content\": \"let me in\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Delete someone else's message → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages/{{messageId}}"
+          }
+        },
+        {
+          "name": "Delete my message (alice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('soft deleted', () => { const d = pm.response.json().data; pm.expect(d.deleted).to.eql(true); pm.expect(d.content).to.eql(''); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages/{{messageId}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Archive (per user)",
+      "item": [
+        {
+          "name": "Archive (alice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{convId}}/archive"
+          }
+        },
+        {
+          "name": "Archived list (alice) contains it",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('archived', () => pm.expect(pm.response.json().data.map(c => c._id)).to.include(pm.collectionVariables.get('convId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations?archived=true"
+          }
+        },
+        {
+          "name": "Still active for bob",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('active for bob', () => pm.expect(pm.response.json().data.map(c => c._id)).to.include(pm.collectionVariables.get('convId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations"
+          }
+        },
+        {
+          "name": "Unarchive (alice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{convId}}/unarchive"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Group & public discussions",
+      "item": [
+        {
+          "name": "Create public group (alice)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.collectionVariables.set('groupId', d._id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Language learners {{run}}\",\n  \"description\": \"Tips and resources\",\n  \"participantIds\": [\n    \"{{bob}}\"\n  ],\n  \"isPublic\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Public list (no login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('listed', () => pm.expect(pm.response.json().data.map(c => c._id)).to.include(pm.collectionVariables.get('groupId')));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/public"
+          }
+        },
+        {
+          "name": "carol writes before joining → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{carol}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conversationId\": \"{{groupId}}\",\n  \"content\": \"hi all\"\n}"
+            }
+          }
+        },
+        {
+          "name": "carol joins",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{carol}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{groupId}}/join"
+          }
+        },
+        {
+          "name": "carol writes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{carol}}"
+              }
+            ],
+            "url": "{{baseMsg}}/messages",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"conversationId\": \"{{groupId}}\",\n  \"content\": \"Hi all, I am learning Spanish too!\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Anyone reads a public discussion (no login)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseMsg}}/messages/conversation/{{groupId}}"
+          }
+        },
+        {
+          "name": "bob (not creator) adds dave → 403",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{groupId}}/participants",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{dave}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "alice (creator) adds dave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{groupId}}/participants",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"{{dave}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "alice removes dave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{groupId}}/participants/{{dave}}"
+          }
+        },
+        {
+          "name": "carol leaves",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{carol}}"
+              }
+            ],
+            "url": "{{baseConv}}/conversations/{{groupId}}/participants/{{carol}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. API Gateway (optional — needs api-gateway running)",
+      "item": [
+        {
+          "name": "Health",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{gateway}}/health"
+          }
+        },
+        {
+          "name": "My conversations through the gateway",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{gateway}}/api/conversations"
+          }
+        },
+        {
+          "name": "Internal route is blocked → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{gateway}}/api/conversations/{{convId}}/activity",
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
+          }
+        },
+        {
+          "name": "Service error in gateway shape (requestId)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 403', () => pm.response.to.have.status(403));",
+                  "pm.test('has requestId', () => pm.expect(pm.response.json().requestId).to.be.a('string'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{carol}}"
+              }
+            ],
+            "url": "{{gateway}}/api/conversations/{{convId}}"
+          }
+        },
+        {
+          "name": "Unknown route → 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 404', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{gateway}}/api/nothing-here"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Cleanup",
+      "item": [
+        {
+          "name": "Delete bob's test skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{bob}}"
+              }
+            ],
+            "url": "{{baseSkills}}/skills/{{bobSkillId}}"
+          }
+        },
+        {
+          "name": "Delete alice's test skill",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-user-id",
+                "value": "{{alice}}"
+              }
+            ],
+            "url": "{{baseSkills}}/skills/{{aliceSkillId}}"
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseSkills",
+      "value": "http://localhost:3001"
+    },
+    {
+      "key": "baseRequests",
+      "value": "http://localhost:3004"
+    },
+    {
+      "key": "baseConv",
+      "value": "http://localhost:3011"
+    },
+    {
+      "key": "baseMsg",
+      "value": "http://localhost:3012"
+    },
+    {
+      "key": "gateway",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "run",
+      "value": ""
+    },
+    {
+      "key": "alice",
+      "value": "alice"
+    },
+    {
+      "key": "bob",
+      "value": "bob"
+    },
+    {
+      "key": "carol",
+      "value": "carol"
+    },
+    {
+      "key": "dave",
+      "value": "dave"
+    }
+  ]
+}
