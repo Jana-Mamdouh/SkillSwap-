@@ -1,0 +1,519 @@
+# Deployment template. Review the free plans and supply the private Atlas connection URI at setup.
+services:
+- type: web
+  name: skillswap-skills
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: skills-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: REVIEWS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-reviews
+      envVarKey: RENDER_EXTERNAL_URL
+- type: web
+  name: skillswap-categories
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: categories-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: SKILLS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-skills
+      envVarKey: RENDER_EXTERNAL_URL
+- type: web
+  name: skillswap-matching
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: matching-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: SKILLS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-skills
+      envVarKey: RENDER_EXTERNAL_URL
+- type: web
+  name: skillswap-exchange-requests
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: exchange-requests-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: SKILLS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-skills
+      envVarKey: RENDER_EXTERNAL_URL
+- type: web
+  name: skillswap-learning-goals
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: learning-goals-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: PROGRESS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-progress-tracking
+      envVarKey: RENDER_EXTERNAL_URL
+- type: web
+  name: skillswap-progress-tracking
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: progress-tracking-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: GOALS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-learning-goals
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: BOOKINGS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-bookings
+      envVarKey: RENDER_EXTERNAL_URL
+- type: web
+  name: skillswap-bookings
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: bookings-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: AVAILABILITY_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-availability
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: REQUESTS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-exchange-requests
+      envVarKey: RENDER_EXTERNAL_URL
+  - fromGroup: skillswap-webhook-secrets
+- type: web
+  name: skillswap-availability
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: availability-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - fromGroup: skillswap-webhook-secrets
+- type: web
+  name: skillswap-reviews
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: reviews-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: BOOKINGS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-bookings
+      envVarKey: RENDER_EXTERNAL_URL
+- type: web
+  name: skillswap-reputation
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: reputation-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: BOOKINGS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-bookings
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: REVIEWS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-reviews
+      envVarKey: RENDER_EXTERNAL_URL
+- type: web
+  name: skillswap-conversations
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: conversations-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: REQUESTS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-exchange-requests
+      envVarKey: RENDER_EXTERNAL_URL
+  - fromGroup: skillswap-chat-secrets
+- type: web
+  name: skillswap-messages
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: messages-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: MONGODB_URI
+  - key: CONVERSATIONS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-conversations
+      envVarKey: RENDER_EXTERNAL_URL
+  - fromGroup: skillswap-chat-secrets
+- type: web
+  name: skillswap-auth
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: auth-service
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: MONGODB_URI
+    sync: false
+- type: web
+  name: skillswap-gateway
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: api-gateway
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start:prod
+  healthCheckPath: /health
+  envVars:
+  - fromGroup: skillswap-shared-secrets
+  - key: FRONTEND_ORIGIN
+    fromService:
+      type: web
+      name: skillswap-frontend
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: DEV_BYPASS_AUTH
+    value: 'false'
+  - key: PROXY_TIMEOUT_MS
+    value: '90000'
+  - key: NODE_VERSION
+    value: 22.16.0
+  - key: SKILLS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-skills
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: CATEGORIES_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-categories
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: MATCHING_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-matching
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: REQUESTS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-exchange-requests
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: GOALS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-learning-goals
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: PROGRESS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-progress-tracking
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: BOOKINGS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-bookings
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: AVAILABILITY_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-availability
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: REVIEWS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-reviews
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: REPUTATION_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-reputation
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: CONVERSATIONS_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-conversations
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: MESSAGES_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-messages
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: AUTH_SERVICE_URL
+    fromService:
+      type: web
+      name: skillswap-auth
+      envVarKey: RENDER_EXTERNAL_URL
+- type: web
+  name: skillswap-frontend
+  runtime: node
+  plan: free
+  region: frankfurt
+  rootDir: frontend
+  buildCommand: npm ci --include=dev && npm run build
+  startCommand: npm run start
+  healthCheckPath: /login
+  envVars:
+  - key: NEXT_PUBLIC_GATEWAY_URL
+    fromService:
+      type: web
+      name: skillswap-gateway
+      envVarKey: RENDER_EXTERNAL_URL
+  - key: NEXT_PUBLIC_ENABLE_DEV_LOGIN
+    value: 'false'
+  - key: NEXT_TELEMETRY_DISABLED
+    value: '1'
+  - key: NODE_VERSION
+    value: 22.16.0
+envVarGroups:
+- name: skillswap-shared-secrets
+  envVars:
+  - key: JWT_SECRET
+    generateValue: true
+- name: skillswap-webhook-secrets
+  envVars:
+  - key: WEBHOOK_SECRET
+    generateValue: true
+- name: skillswap-chat-secrets
+  envVars:
+  - key: INTERNAL_API_KEY
+    generateValue: true
