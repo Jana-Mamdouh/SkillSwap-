@@ -1,0 +1,5 @@
+import { ReputationService } from './reputation.service';
+describe('Reputation',()=>{
+ it('recalculates rather than incrementing on repeated sync',async()=>{const bookings=Array.from({length:5},(_,i)=>({_id:String(i),status:'completed',learnerId:'alice',providerId:'bob'}));const spy=jest.spyOn(global,'fetch').mockImplementation(async(url)=>new Response(JSON.stringify(String(url).includes('/bookings?')?bookings:[{_id:'review',rating:5}])));const db:any={findOneAndUpdate:jest.fn(async(_filter,update)=>update.$set)};try{const service=new ReputationService(db);const req={user:{sub:'alice'},headers:{}};const first=await service.sync(req);expect(first).toMatchObject({points:75,level:'Advanced',badges:['Dedicated learner','Five-star mentor']});expect(await service.sync(req)).toEqual(first);}finally{spy.mockRestore();}});
+ it('returns zero for new user',async()=>{const db:any={findOne:()=>({lean:async()=>null})};expect(await new ReputationService(db).profile('new')).toMatchObject({points:0,level:'Beginner'});});
+});
