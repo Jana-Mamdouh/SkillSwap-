@@ -1,0 +1,29 @@
+PASS Gateway: all 13 backend services ready
+PASS Auth: registered accounts have distinct IDs
+PASS Auth: real login returns same account
+PASS Auth: authenticated profile matches identity
+PASS Auth: wrong password rejected
+PASS Auth: duplicate email rejected
+PASS Gateway: protected route rejects anonymous request
+PASS P1: short polling finds newly created skill
+PASS P1: search and category integration
+PASS P2: matching returns reciprocal skill partner
+PASS P2: long polling receives accepted status
+PASS P4: accepted exchange creates conversation
+PASS P4: WebSocket delivers message immediately to partner
+PASS P3: booking webhook reserves provider slot
+PASS P3: cancellation webhook releases slot
+PASS P6: cannot review an unfinished session
+PASS P5: SSE opened through authenticated gateway
+PASS P5: SSE initial snapshot
+PASS P5: progress change pushed without refresh
+PASS P5: completed booking counted
+PASS P5: persisted completed session
+PASS P6: review attached to the other participant
+PASS P6: duplicate review rejected
+PASS P6: earned 10 session + 5 review points
+PASS P6: repeated sync cannot double-award points
+PASS P1/P6: direct Skills → Reviews integration
+PASS P6: leaderboard reflects points
+PASS Authorization: stranger cannot read private booking
+ALL ACCEPTANCE CHECKS PASSED 28

@@ -1,0 +1,77 @@
+{
+  "buildsPassed": 15,
+  "unitTestsPassed": 264,
+  "unitTestsFailed": 0,
+  "serviceResults": [
+    {
+      "service": "api-gateway",
+      "passed": 25,
+      "total": 25
+    },
+    {
+      "service": "auth-service",
+      "passed": 1,
+      "total": 1
+    },
+    {
+      "service": "availability-service",
+      "passed": 27,
+      "total": 27
+    },
+    {
+      "service": "bookings-service",
+      "passed": 28,
+      "total": 28
+    },
+    {
+      "service": "categories-service",
+      "passed": 7,
+      "total": 7
+    },
+    {
+      "service": "conversations-service",
+      "passed": 24,
+      "total": 24
+    },
+    {
+      "service": "exchange-requests-service",
+      "passed": 27,
+      "total": 27
+    },
+    {
+      "service": "learning-goals-service",
+      "passed": 23,
+      "total": 23
+    },
+    {
+      "service": "matching-service",
+      "passed": 20,
+      "total": 20
+    },
+    {
+      "service": "messages-service",
+      "passed": 21,
+      "total": 21
+    },
+    {
+      "service": "progress-tracking-service",
+      "passed": 39,
+      "total": 39
+    },
+    {
+      "service": "reputation-service",
+      "passed": 2,
+      "total": 2
+    },
+    {
+      "service": "reviews-service",
+      "passed": 4,
+      "total": 4
+    },
+    {
+      "service": "skills-service",
+      "passed": 16,
+      "total": 16
+    }
+  ]
+}

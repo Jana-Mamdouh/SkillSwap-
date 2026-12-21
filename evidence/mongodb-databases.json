@@ -1,0 +1,81 @@
+[
+  {
+    "name": "auth_db",
+    "collections": [
+      "users"
+    ]
+  },
+  {
+    "name": "availability_db",
+    "collections": [
+      "timeslots"
+    ]
+  },
+  {
+    "name": "bookings_db",
+    "collections": [
+      "bookings"
+    ]
+  },
+  {
+    "name": "categories_db",
+    "collections": [
+      "categories"
+    ]
+  },
+  {
+    "name": "conversations_db",
+    "collections": [
+      "conversations"
+    ]
+  },
+  {
+    "name": "exchange_requests_db",
+    "collections": [
+      "exchangerequests"
+    ]
+  },
+  {
+    "name": "learning_goals_db",
+    "collections": [
+      "learninggoals"
+    ]
+  },
+  {
+    "name": "matching_db",
+    "collections": [
+      "matches"
+    ]
+  },
+  {
+    "name": "messages_db",
+    "collections": [
+      "messages"
+    ]
+  },
+  {
+    "name": "progress_tracking_db",
+    "collections": [
+      "goalprogresses",
+      "progressentries"
+    ]
+  },
+  {
+    "name": "reputation_db",
+    "collections": [
+      "reputations"
+    ]
+  },
+  {
+    "name": "reviews_db",
+    "collections": [
+      "reviews"
+    ]
+  },
+  {
+    "name": "skills_db",
+    "collections": [
+      "skills"
+    ]
+  }
+]

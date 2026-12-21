@@ -1,0 +1,119 @@
+{
+  "checks": [
+    {
+      "name": "Gateway: all 13 backend services ready",
+      "passed": true
+    },
+    {
+      "name": "Auth: registered accounts have distinct IDs",
+      "passed": true
+    },
+    {
+      "name": "Auth: real login returns same account",
+      "passed": true
+    },
+    {
+      "name": "Auth: authenticated profile matches identity",
+      "passed": true
+    },
+    {
+      "name": "Auth: wrong password rejected",
+      "passed": true
+    },
+    {
+      "name": "Auth: duplicate email rejected",
+      "passed": true
+    },
+    {
+      "name": "Gateway: protected route rejects anonymous request",
+      "passed": true
+    },
+    {
+      "name": "P1: short polling finds newly created skill",
+      "passed": true
+    },
+    {
+      "name": "P1: search and category integration",
+      "passed": true
+    },
+    {
+      "name": "P2: matching returns reciprocal skill partner",
+      "passed": true
+    },
+    {
+      "name": "P2: long polling receives accepted status",
+      "passed": true
+    },
+    {
+      "name": "P4: accepted exchange creates conversation",
+      "passed": true
+    },
+    {
+      "name": "P4: WebSocket delivers message immediately to partner",
+      "passed": true
+    },
+    {
+      "name": "P3: booking webhook reserves provider slot",
+      "passed": true
+    },
+    {
+      "name": "P3: cancellation webhook releases slot",
+      "passed": true
+    },
+    {
+      "name": "P6: cannot review an unfinished session",
+      "passed": true
+    },
+    {
+      "name": "P5: SSE opened through authenticated gateway",
+      "passed": true
+    },
+    {
+      "name": "P5: SSE initial snapshot",
+      "passed": true
+    },
+    {
+      "name": "P5: progress change pushed without refresh",
+      "passed": true
+    },
+    {
+      "name": "P5: completed booking counted",
+      "passed": true
+    },
+    {
+      "name": "P5: persisted completed session",
+      "passed": true
+    },
+    {
+      "name": "P6: review attached to the other participant",
+      "passed": true
+    },
+    {
+      "name": "P6: duplicate review rejected",
+      "passed": true
+    },
+    {
+      "name": "P6: earned 10 session + 5 review points",
+      "passed": true
+    },
+    {
+      "name": "P6: repeated sync cannot double-award points",
+      "passed": true
+    },
+    {
+      "name": "P1/P6: direct Skills → Reviews integration",
+      "passed": true
+    },
+    {
+      "name": "P6: leaderboard reflects points",
+      "passed": true
+    },
+    {
+      "name": "Authorization: stranger cannot read private booking",
+      "passed": true
+    }
+  ],
+  "passed": 28,
+  "failed": 0,
+  "complete": true
+}

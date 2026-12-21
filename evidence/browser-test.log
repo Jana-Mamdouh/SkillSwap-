@@ -1,0 +1,17 @@
+Captured auth-register
+PASS browser registration form
+Captured auth-login
+Captured person1-explore-short-polling
+Captured person6-live-leaderboard
+Captured person1-ssr-rating-integration
+Captured person2-matching
+Captured person2-accepted-request
+Captured person3-session-details
+Captured person4-chat
+Captured person4-conversations
+Captured person5-sse-dashboard
+Captured person5-goal-details
+Captured person6-review
+Captured person3-availability
+Captured person6-reputation
+BROWSER CHECKS PASSED: 5-second short polling, 10-second leaderboard polling; register/login and authenticated data-bearing screenshots captured.
