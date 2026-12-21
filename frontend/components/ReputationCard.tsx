@@ -1,0 +1,1 @@
+export default function ReputationCard({p}:{p:any}){return <article className="card reputation-card"><h2>{p.userId}</h2><strong>{p.points} points</strong><p>{p.level}</p><p>{p.badges?.join(' · ')||'No badges yet'}</p></article>}

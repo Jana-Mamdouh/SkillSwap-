@@ -1,0 +1,1 @@
+import {getJson,REPUTATION_API} from '@/lib/api';import Leaderboard from '@/components/Leaderboard';export const revalidate=60;export default async function Page(){const rows=await getJson<any[]>(REPUTATION_API+'/reputation/leaderboard',[],{next:{revalidate:60}});return <main className="container"><h1>Top Skill Mentors</h1><Leaderboard initial={rows}/></main>}
